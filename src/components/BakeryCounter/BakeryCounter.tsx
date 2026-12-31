@@ -14,9 +14,10 @@ export function BakeryCounter() {
     if (!bakery.cakePurchased) return 'choose'
     return bakery.candlesRemaining === 0 ? 'wish' : 'candles'
   })
-  const [selectedCakeId, setSelectedCakeId] = useState(
-    () => readJourneyState().bakery.cakeId ?? cakeChoices[0].id,
-  )
+  const [selectedCakeId, setSelectedCakeId] = useState(() => {
+    const savedCakeId = readJourneyState().bakery.cakeId
+    return cakeChoices.find((cake) => cake.id === savedCakeId)?.id ?? cakeChoices[0].id
+  })
   const [inventory, setInventory] = useState<InventoryItem[]>(readInventory)
   const [candles, setCandles] = useState(() => {
     const remaining = readJourneyState().bakery.candlesRemaining
