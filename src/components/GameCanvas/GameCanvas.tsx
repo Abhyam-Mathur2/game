@@ -1,3 +1,4 @@
+import { HowToPlay } from '../HowToPlay/HowToPlay'
 import { seenMoment } from '../../game/systems/moments'
 import { FerryLanterns } from '../FerryLanterns/FerryLanterns'
 import { FriendTalk } from '../FriendTalk/FriendTalk'
@@ -226,6 +227,7 @@ export function GameCanvas({ initialScene }: { initialScene: GameSceneKey }) {
       <div className="hud-buttons">
         {activeScene === 'OpeningScene' && <MemoryGallery />}
         <MusicToggle />
+        <HowToPlay />
       </div>
       </div>
       {activeScene !== 'OpeningScene' && (

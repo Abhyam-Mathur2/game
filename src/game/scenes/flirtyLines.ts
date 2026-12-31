@@ -1,3 +1,4 @@
+import { readJourneyState } from '../systems/journeyStore'
 import Phaser from 'phaser'
 
 const walking = [
@@ -12,6 +13,8 @@ const nearHome = [
   "You know what's unfair? You get to look this cute without even trying.",
   'Come here, I think you owe me a hug.',
 ]
+// Where he says "Spot".
+const trees = [[420, 180], [520, 420], [820, 150], [940, 520], [1270, 500], [1500, 430]]
 // Her home's door in the town.
 const HOME = { x: 170, y: 360 }
 
@@ -30,6 +33,20 @@ export function addFlirtyLines(
   let homeIndex = 0
   let hideAt = 0
   let wasNearHome = false
+  let wasNearTree = false
+
+  // Once every stop is done, keep pointing her home so the day is not left unfinished.
+  const completed = readJourneyState().completed
+  const goHome = !completed.homeward
+    && (['bakery', 'mall', 'ferry', 'funZone', 'danceGarden'] as const).every((stop) => completed[stop])
+  let arrow: Phaser.GameObjects.Triangle | undefined
+  if (goHome) {
+    scene.add.text(480, 505, "Not finished yet! Walk Palak home (follow the arrow) for your surprise", {
+      fontFamily: 'Georgia, serif', fontSize: '16px', color: '#fff4d6', backgroundColor: '#a83f5d',
+      align: 'center', padding: { x: 12, y: 8 }, wordWrap: { width: 460 },
+    }).setOrigin(0.5).setScrollFactor(0).setDepth(45)
+    arrow = scene.add.triangle(0, 0, 0, 0, 26, 11, 0, 22, 0xff6f91).setStrokeStyle(2, 0xffffff).setDepth(44)
+  }
 
   const say = (line: string) => {
     bubble.setText(line).setVisible(true)
@@ -43,6 +60,15 @@ export function addFlirtyLines(
       homeIndex += 1
     }
     wasNearHome = near
+
+    if (arrow) {
+      const angle = Phaser.Math.Angle.Between(palak.x, palak.y, HOME.x, HOME.y)
+      arrow.setPosition(palak.x + Math.cos(angle) * 55, palak.y + Math.sin(angle) * 55).setRotation(angle).setVisible(!near)
+    }
+
+    const nearTree = trees.some(([x, y]) => Phaser.Math.Distance.Between(palak.x, palak.y, x, y + 40) < 90)
+    if (nearTree && !wasNearTree) say('Spot!')
+    wasNearTree = nearTree
 
     // Only time spent walking counts, so he stays quiet while she reads or stands.
     if (palak.body && palak.body.velocity.length() > 1) walked += delta

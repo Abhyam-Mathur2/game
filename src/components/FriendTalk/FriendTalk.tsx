@@ -1,3 +1,4 @@
+import { controls, route } from '../../data/howToPlay'
 import { useEffect, useState } from 'react'
 import type { FriendName } from '../../game/scenes/friends'
 import { friendLines } from '../../data/friendLines'
@@ -23,7 +24,7 @@ export function FriendTalk() {
   }, [])
 
   if (!name) return null
-  const lines = friendLines[name]
+  const lines = name === 'Abhyam' ? [...friendLines.Abhyam, route, controls] : friendLines[name]
   const last = index === lines.length - 1
 
   return (

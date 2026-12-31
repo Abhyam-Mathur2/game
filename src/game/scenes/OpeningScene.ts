@@ -530,11 +530,16 @@ export class OpeningScene extends Phaser.Scene {
     const letter = loveLetters.find((entry) => entry.id === id)
     if (!letter) return
 
-    const glimmer = this.add.star(x, y, 4, 4, 9, 0xffdf8a).setDepth(15).setAlpha(0.8)
+    // Drawn above the evening tint, with a halo, so she can spot it.
+    const halo = this.add.circle(x, y, 26, 0xffe27a, 0.45).setDepth(35).setBlendMode(Phaser.BlendModes.ADD)
+    this.tweens.add({ targets: halo, scale: 1.6, alpha: 0.1, duration: 900, yoyo: true, repeat: -1 })
+    const glimmer = this.add.star(x, y, 4, 7, 18, 0xfff3a0).setStrokeStyle(2, 0xb8741f).setDepth(36)
+    glimmer.once('destroy', () => halo.destroy())
     this.tweens.add({
       targets: glimmer,
-      alpha: 0.3,
-      scale: 0.72,
+      alpha: 0.75,
+      scale: 0.8,
+      angle: 45,
       duration: 720,
       yoyo: true,
       repeat: -1,

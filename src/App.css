@@ -1327,3 +1327,4 @@ button:active:not(:disabled) { transform: translateY(1px) scale(0.98); }
 .memory-journal-panel, .wish-message { animation: panel-in 0.4s ease-out both; }
 @keyframes panel-in { from { opacity: 0; translate: 0 14px; } }
 @media (prefers-reduced-motion: reduce) { button, .memory-journal-panel, .wish-message { transition: none; animation: none; } }
+.hud-buttons { flex-wrap: wrap; max-width: calc(100vw - 28px); }
