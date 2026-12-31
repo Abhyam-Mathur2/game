@@ -1,37 +1,42 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { DanceStage } from './DanceStage'
 import { audioManager } from '../../game/systems/audioManager'
-
-const danceLines = [
-  'The fairy lights sway softly above you both.',
-  'The whole little garden feels like it is dancing along.',
-]
+import { readJourneyState, updateJourneyState } from '../../game/systems/journeyStore'
 
 export function DanceGarden() {
-  const [started, setStarted] = useState(false)
-  const [lineIndex, setLineIndex] = useState(-1)
+  const [started, setStarted] = useState(() => readJourneyState().danceGarden.started)
+  const [dancing, setDancing] = useState(false)
   const [musicEnabled, setMusicEnabled] = useState(false)
   const [muted, setMuted] = useState(false)
   const [volume, setVolume] = useState(0.14)
 
-  useEffect(() => {
-    const handleNextLine = () => {
-      if (started) setLineIndex((index) => Math.min(index + 1, danceLines.length - 1))
-    }
-    window.addEventListener('dance-dialogue-next', handleNextLine)
-    return () => {
-      window.removeEventListener('dance-dialogue-next', handleNextLine)
-      audioManager.stopDanceMusic()
-    }
-  }, [started])
+  const finishDance = useCallback(() => {
+    updateJourneyState((journey) => ({
+      ...journey,
+      danceGarden: { ...journey.danceGarden, dialogueIndex: 1, completed: true },
+    }))
+  }, [])
 
-  const beginDance = () => {
+  useEffect(() => () => audioManager.stopDanceMusic(), [])
+
+  const beginDance = useCallback(() => {
     setStarted(true)
-    setLineIndex(-1)
+    setDancing(true)
+    updateJourneyState((journey) => ({
+      ...journey,
+      danceGarden: { ...journey.danceGarden, started: true, dialogueIndex: -1 },
+    }))
     window.dispatchEvent(new CustomEvent('game-dance-start'))
     audioManager.setMuted(false)
     audioManager.startDanceMusic()
     setMusicEnabled(true)
-  }
+  }, [])
+
+  // The dance begins on entering. The short wait lets the garden scene load first.
+  useEffect(() => {
+    const timer = window.setTimeout(beginDance, 350)
+    return () => window.clearTimeout(timer)
+  }, [beginDance])
 
   const toggleMusic = () => {
     if (!musicEnabled) {
@@ -51,10 +56,6 @@ export function DanceGarden() {
     audioManager.setVolume(nextVolume)
   }
 
-  const continueDance = () => {
-    setLineIndex((index) => Math.min(index + 1, danceLines.length - 1))
-  }
-
   return (
     <aside className="dance-panel" aria-label="Dance garden">
       <span className="bakery-kicker">A QUIET MOMENT TOGETHER</span>
@@ -66,12 +67,11 @@ export function DanceGarden() {
         </>
       ) : (
         <>
-          <p className="dance-dialogue" role="status">
-            {lineIndex < 0 ? 'May I have this dance, birthday girl?' : danceLines[lineIndex]}
-          </p>
-          <button type="button" className="fun-primary" onClick={continueDance}>Keep dancing</button>
+          <p>One more song?</p>
+          <button type="button" className="fun-primary" onClick={beginDance}>Dance again</button>
         </>
       )}
+      {dancing && <DanceStage onFinish={finishDance} onClose={() => setDancing(false)} />}
 
       <div className="dance-audio">
         <button type="button" className="bakery-secondary" onClick={toggleMusic}>

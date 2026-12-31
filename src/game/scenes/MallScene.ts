@@ -1,4 +1,7 @@
+import { drawMallScenery } from './scenery'
+import { drawStall, walkTogether } from './chibi'
 import Phaser from 'phaser'
+import { completeStopIfReady, readJourneyState, savePlayerPosition } from '../systems/journeyStore'
 
 export class MallScene extends Phaser.Scene {
   private player?: Phaser.Physics.Arcade.Sprite
@@ -6,6 +9,7 @@ export class MallScene extends Phaser.Scene {
   private movementKeys?: Record<'W' | 'A' | 'S' | 'D', Phaser.Input.Keyboard.Key>
   private touchState = { up: false, down: false, left: false, right: false }
   private isExiting = false
+  private lastPositionSaveAt = 0
 
   constructor() {
     super('MallScene')
@@ -45,7 +49,8 @@ export class MallScene extends Phaser.Scene {
       graphics.destroy()
     }
 
-    this.player = this.physics.add.sprite(480, 470, 'palak-down-idle')
+    const savedPosition = readJourneyState().positions.MallScene
+    this.player = this.physics.add.sprite(savedPosition?.x ?? 480, savedPosition?.y ?? 470, 'palak-down-idle')
     this.player.setScale(2).setCollideWorldBounds(true).setDepth(20)
     this.player.setSize(12, 18).setOffset(2, 6)
     this.cursors = this.input.keyboard?.createCursorKeys()
@@ -58,11 +63,21 @@ export class MallScene extends Phaser.Scene {
     window.addEventListener('game-control', this.onTouchControl)
     window.addEventListener('game-interact', this.onInteract)
     window.addEventListener('game-exit', this.exitToNeighbourhood)
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+    const cleanup = () => {
+      if (this.player) savePlayerPosition('MallScene', { x: this.player.x, y: this.player.y })
       window.removeEventListener('game-control', this.onTouchControl)
       window.removeEventListener('game-interact', this.onInteract)
       window.removeEventListener('game-exit', this.exitToNeighbourhood)
-    })
+    }
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, cleanup)
+    this.events.once(Phaser.Scenes.Events.DESTROY, cleanup)
+    if (this.player) walkTogether(this, this.player)
+    drawMallScenery(this)
+    drawStall(this, 170, 380, 'FOOD STALL', '🥟 🍵 🍔 🍕')
+    for (const [x, goods] of [[170, '👗 🧥 👚'], [480, '💍 📿 ✨'], [790, '👟 👠 🥿']] as const) {
+      this.add.text(x, 190, goods, { fontSize: '30px' }).setOrigin(0.5).setDepth(5)
+    }
+
   }
 
   update(): void {
@@ -78,6 +93,10 @@ export class MallScene extends Phaser.Scene {
     if (up) vy -= 1
     if (down) vy += 1
     this.player.setVelocity(vx * 145, vy * 145)
+    if (this.time.now - this.lastPositionSaveAt >= 500) {
+      savePlayerPosition('MallScene', { x: this.player.x, y: this.player.y })
+      this.lastPositionSaveAt = this.time.now
+    }
   }
 
   private onTouchControl = (event: Event): void => {
@@ -92,6 +111,8 @@ export class MallScene extends Phaser.Scene {
   private exitToNeighbourhood = (): void => {
     if (this.isExiting) return
     this.isExiting = true
+    if (this.player) savePlayerPosition('MallScene', { x: this.player.x, y: this.player.y })
+    completeStopIfReady('mall')
     this.cameras.main.fadeOut(350)
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
       this.scene.start('OpeningScene')

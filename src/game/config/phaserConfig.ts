@@ -7,8 +7,28 @@ import { FunZoneScene } from '../scenes/FunZoneScene'
 import { DanceGardenScene } from '../scenes/DanceGardenScene'
 import { HomewardScene } from '../scenes/HomewardScene'
 import { BirthdayRevealScene } from '../scenes/BirthdayRevealScene'
+import { gameSceneKeys, type GameSceneKey } from '../systems/journeyStore'
 
-export function createPhaserConfig(parent: string): Phaser.Types.Core.GameConfig {
+const scenes: Record<GameSceneKey, typeof Phaser.Scene> = {
+  OpeningScene,
+  BakeryScene,
+  MallScene,
+  FerryScene,
+  FunZoneScene,
+  DanceGardenScene,
+  HomewardScene,
+  BirthdayRevealScene,
+}
+
+export function createPhaserConfig(
+  parent: string,
+  initialScene: GameSceneKey = 'OpeningScene',
+): Phaser.Types.Core.GameConfig {
+  const sceneOrder = [
+    initialScene,
+    ...gameSceneKeys.filter((sceneKey) => sceneKey !== initialScene),
+  ]
+
   return {
     type: Phaser.AUTO,
     parent,
@@ -28,15 +48,6 @@ export function createPhaserConfig(parent: string): Phaser.Types.Core.GameConfig
         debug: false,
       },
     },
-    scene: [
-      OpeningScene,
-      BakeryScene,
-      MallScene,
-      FerryScene,
-      FunZoneScene,
-      DanceGardenScene,
-      HomewardScene,
-      BirthdayRevealScene,
-    ],
+    scene: sceneOrder.map((sceneKey) => scenes[sceneKey]),
   }
 }

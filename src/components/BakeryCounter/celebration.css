@@ -1,0 +1,13 @@
+.birthday-candle.lit { animation: flicker 0.45s infinite alternate; }
+.birthday-candle.extinguished { position: relative; }
+.birthday-candle.extinguished::after { content: ''; position: absolute; left: 50%; top: 0; width: 8px; height: 8px; border-radius: 50%; background: #bbb; opacity: 0; animation: smoke 0.9s ease-out; }
+.wish-message { position: relative; overflow: hidden; }
+.confetti { position: absolute; inset: 0; pointer-events: none; }
+.confetti i { position: absolute; top: -12px; width: 6px; height: 10px; opacity: 0; animation: fall 2.4s ease-in; }
+.slice-line { font-style: italic; }
+@keyframes flicker { to { filter: brightness(1.5) drop-shadow(0 0 6px #ffd88a); } }
+@keyframes smoke { from { opacity: 0.9; transform: translate(-50%, 0); } to { opacity: 0; transform: translate(-50%, -26px) scale(2); } }
+@keyframes fall { 0% { opacity: 1; transform: translateY(0) rotate(0); } 100% { opacity: 0; transform: translateY(220px) rotate(400deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .birthday-candle.lit, .birthday-candle.extinguished::after, .confetti i { animation: none; }
+}

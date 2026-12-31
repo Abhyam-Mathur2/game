@@ -24,7 +24,7 @@ npm run preview
 - Use the on-screen controls on touch devices.
 - Interior scenes also provide a Back to Neighbourhood button.
 
-Progress, shopping purchases, cake choices, and found letters are saved in browser localStorage.
+Route progress, the current scene and player position, cake and gift choices, activity progress, shopping purchases, and found letters are saved in browser localStorage. The title screen offers Continue when saved game data is available; Start over asks for confirmation and clears only this game's saved keys.
 
 ## Personalize the gift
 

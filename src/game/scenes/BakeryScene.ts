@@ -1,4 +1,6 @@
+import { walkTogether } from './chibi'
 import Phaser from 'phaser'
+import { completeStopIfReady, readJourneyState, savePlayerPosition } from '../systems/journeyStore'
 
 export class BakeryScene extends Phaser.Scene {
   private player?: Phaser.Physics.Arcade.Sprite
@@ -6,6 +8,7 @@ export class BakeryScene extends Phaser.Scene {
   private movementKeys?: Record<'W' | 'A' | 'S' | 'D', Phaser.Input.Keyboard.Key>
   private touchState = { up: false, down: false, left: false, right: false }
   private isExiting = false
+  private lastPositionSaveAt = 0
 
   constructor() {
     super('BakeryScene')
@@ -36,10 +39,29 @@ export class BakeryScene extends Phaser.Scene {
     this.drawExit()
 
     this.ensureCharacterTextures()
-    this.player = this.physics.add.sprite(480, 430, 'palak-down-idle')
+    const savedPosition = readJourneyState().positions.BakeryScene
+    this.player = this.physics.add.sprite(savedPosition?.x ?? 480, savedPosition?.y ?? 430, 'palak-down-idle')
     this.player.setScale(2).setCollideWorldBounds(true).setDepth(20)
     this.player.setSize(12, 18).setOffset(2, 6)
     this.createControls()
+    if (this.textures.exists('bakery-art')) this.showBakeryArt()
+    if (this.player) walkTogether(this, this.player, 130, 55)
+  }
+
+  preload(): void {
+    this.load.image('bakery-art', '/bakery.jpg')
+  }
+
+  /** The painted room covers the older drawn shapes; she walks on its tiled floor. */
+  private showBakeryArt(): void {
+    this.add.image(480, 270, 'bakery-art').setDisplaySize(960, 540).setDepth(15)
+    for (const [x, y] of [[448, 84], [656, 84], [829, 96]]) {
+      const glow = this.add.circle(x, y, 34, 0xffd88a, 0.18).setDepth(16).setBlendMode(Phaser.BlendModes.ADD)
+      this.tweens.add({ targets: glow, alpha: 0.06, duration: 1400, yoyo: true, repeat: -1 })
+    }
+    this.drawExit(17)
+    this.physics.world.setBounds(0, 380, 960, 155)
+    if (this.player && this.player.y < 400) this.player.setY(430)
   }
 
   update(): void {
@@ -56,6 +78,10 @@ export class BakeryScene extends Phaser.Scene {
     if (up) vy -= 1
     if (down) vy += 1
     this.player.setVelocity(vx * 145, vy * 145)
+    if (this.time.now - this.lastPositionSaveAt >= 500) {
+      savePlayerPosition('BakeryScene', { x: this.player.x, y: this.player.y })
+      this.lastPositionSaveAt = this.time.now
+    }
   }
 
   private createControls(): void {
@@ -69,11 +95,14 @@ export class BakeryScene extends Phaser.Scene {
     window.addEventListener('game-control', this.onTouchControl)
     window.addEventListener('game-interact', this.onInteract)
     window.addEventListener('game-exit', this.exitToNeighbourhood)
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+    const cleanup = () => {
+      if (this.player) savePlayerPosition('BakeryScene', { x: this.player.x, y: this.player.y })
       window.removeEventListener('game-control', this.onTouchControl)
       window.removeEventListener('game-interact', this.onInteract)
       window.removeEventListener('game-exit', this.exitToNeighbourhood)
-    })
+    }
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, cleanup)
+    this.events.once(Phaser.Scenes.Events.DESTROY, cleanup)
   }
 
   private onTouchControl = (event: Event): void => {
@@ -88,6 +117,8 @@ export class BakeryScene extends Phaser.Scene {
   private exitToNeighbourhood = (): void => {
     if (this.isExiting) return
     this.isExiting = true
+    if (this.player) savePlayerPosition('BakeryScene', { x: this.player.x, y: this.player.y })
+    completeStopIfReady('bakery')
     this.cameras.main.fadeOut(350)
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
       this.scene.start('OpeningScene')
@@ -112,8 +143,8 @@ export class BakeryScene extends Phaser.Scene {
     this.add.rectangle(x, y - 18, 16, 8, 0xf3f0df).setDepth(12)
   }
 
-  private drawExit(): void {
-    const exit = this.add.rectangle(480, 508, 160, 44, 0xffdf8a).setDepth(10)
+  private drawExit(depth = 10): void {
+    const exit = this.add.rectangle(480, 508, 160, 44, 0xffdf8a).setDepth(depth)
       .setInteractive({ useHandCursor: true })
     exit.on('pointerdown', this.exitToNeighbourhood)
     this.add.text(480, 480, 'EXIT TO CITY', {
@@ -122,7 +153,7 @@ export class BakeryScene extends Phaser.Scene {
       color: '#fff4d6',
       backgroundColor: '#4b3428',
       padding: { x: 8, y: 5 },
-    }).setOrigin(0.5).setDepth(11)
+    }).setOrigin(0.5).setDepth(depth + 1)
   }
 
   private ensureCharacterTextures(): void {

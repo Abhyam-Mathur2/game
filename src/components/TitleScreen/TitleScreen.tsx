@@ -1,8 +1,11 @@
 interface TitleScreenProps {
+  hasSavedProgress: boolean
   onStart: () => void
+  onContinue: () => void
+  onStartOver: () => void
 }
 
-export function TitleScreen({ onStart }: TitleScreenProps) {
+export function TitleScreen({ hasSavedProgress, onStart, onContinue, onStartOver }: TitleScreenProps) {
   return (
     <main className="title-screen">
       <div className="title-sparkles" aria-hidden="true">
@@ -25,9 +28,20 @@ export function TitleScreen({ onStart }: TitleScreenProps) {
           I've planned a little adventure for us. Just you and me,
           exploring a world made especially for you.
         </p>
-        <button className="start-button" type="button" onClick={onStart}>
-          START OUR ADVENTURE
-        </button>
+        {hasSavedProgress ? (
+          <div className="title-actions">
+            <button className="start-button" type="button" onClick={onContinue}>
+              CONTINUE OUR ADVENTURE
+            </button>
+            <button className="title-reset-button" type="button" onClick={onStartOver}>
+              START OVER
+            </button>
+          </div>
+        ) : (
+          <button className="start-button" type="button" onClick={onStart}>
+            START OUR ADVENTURE
+          </button>
+        )}
       </section>
     </main>
   )

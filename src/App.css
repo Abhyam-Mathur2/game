@@ -118,6 +118,34 @@
   outline-offset: 5px;
 }
 
+.title-actions {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+}
+
+.title-reset-button {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 2px solid #704634;
+  background: transparent;
+  color: #704634;
+  font-family: monospace;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.title-reset-button:hover,
+.title-reset-button:focus-visible {
+  background: #d7e3e3;
+}
+
+.title-reset-button:focus-visible {
+  outline: 3px solid #78a8c8;
+  outline-offset: 3px;
+}
+
 .title-sparkles span {
   position: absolute;
   width: 8px;
@@ -173,6 +201,7 @@
   top: 18px;
   left: 18px;
   min-width: 220px;
+  max-width: min(340px, calc(100vw - 36px));
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -193,6 +222,21 @@
 
 .game-hud strong {
   font-size: 14px;
+}
+
+.journey-guidance,
+.journey-save-error {
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.journey-guidance {
+  margin-top: 4px;
+}
+
+.journey-save-error {
+  color: #9c3c2d;
+  font-weight: 700;
 }
 
 .return-city-button {
@@ -1192,6 +1236,7 @@
     top: 10px;
     left: 10px;
     min-width: 0;
+    max-width: calc(100vw - 150px);
   }
 
   .return-city-button {
@@ -1260,3 +1305,25 @@
     min-height: 110px;
   }
 }
+
+/* Status card, journal and music button stack without overlapping. */
+.hud-stack { position: absolute; z-index: 36; top: 14px; left: 14px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; pointer-events: none; }
+.hud-stack .game-hud { position: static; }
+.hud-buttons { display: flex; align-items: flex-start; gap: 8px; }
+.hud-buttons > * { pointer-events: auto; }
+.hud-buttons .memory-journal { position: relative; top: auto; left: auto; }
+.hud-buttons .memory-journal-panel { position: absolute; left: 0; top: 48px; width: min(340px, calc(100vw - 36px)); max-height: 60dvh; }
+
+/* The photos make the surprise taller than small screens, so let it scroll. */
+.birthday-reveal { max-height: 100dvh; overflow-y: auto; }
+.reveal-card { margin-block: auto; }
+
+.reveal-letter p { white-space: pre-line; }
+
+/* Gentle polish for every button and pop-up panel. */
+button { transition: transform 0.15s ease, filter 0.15s ease; }
+button:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.06); }
+button:active:not(:disabled) { transform: translateY(1px) scale(0.98); }
+.memory-journal-panel, .wish-message { animation: panel-in 0.4s ease-out both; }
+@keyframes panel-in { from { opacity: 0; translate: 0 14px; } }
+@media (prefers-reduced-motion: reduce) { button, .memory-journal-panel, .wish-message { transition: none; animation: none; } }

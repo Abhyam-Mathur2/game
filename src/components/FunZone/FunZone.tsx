@@ -1,19 +1,41 @@
 import { useEffect, useState } from 'react'
+import { FerrisRide } from './FerrisRide'
+import { PhotoBooth } from './PhotoBooth'
+import './romance.css'
 import { addInventoryItem, readInventory, type InventoryItem } from '../../game/systems/inventory'
+import { readJourneyState, updateJourneyState, type FunZoneTab } from '../../game/systems/journeyStore'
 
-type FunTab = 'arcade' | 'photo' | 'ferris'
+type FunTab = FunZoneTab
+
+function saveFunZoneTab(tab: FunTab): void {
+  updateJourneyState((journey) => ({
+    ...journey,
+    funZone: { ...journey.funZone, selectedTab: tab },
+  }))
+}
+
+function recordFunZoneActivity(tab: FunTab): void {
+  updateJourneyState((journey) => ({
+    ...journey,
+    funZone: {
+      ...journey.funZone,
+      selectedTab: tab,
+      activity: journey.funZone.activity ?? tab,
+    },
+  }))
+}
 
 export function FunZone() {
-  const [tab, setTab] = useState<FunTab>('arcade')
+  const [tab, setTab] = useState<FunTab>(() => readJourneyState().funZone.selectedTab)
   const [playing, setPlaying] = useState(false)
   const [seconds, setSeconds] = useState(20)
   const [score, setScore] = useState(0)
   const [target, setTarget] = useState(0)
-  const [targetAvailable, setTargetAvailable] = useState(false)
   const [inventory, setInventory] = useState<InventoryItem[]>(readInventory)
   const [message, setMessage] = useState('')
-  const [photoTaken, setPhotoTaken] = useState(false)
-  const [ferrisDialogue, setFerrisDialogue] = useState('')
+  const [photoTaken, setPhotoTaken] = useState(
+    () => readInventory().some((item) => item.id.startsWith('fun-zone-photo-')),
+  )
   const hasTeddy = inventory.some((item) => item.id.startsWith('teddy-prize-'))
 
   useEffect(() => {
@@ -28,14 +50,9 @@ export function FunZone() {
         return remaining - 1
       })
     }, 1000)
-    const spawn = window.setInterval(() => {
-      setTarget((current) => current + 1)
-      setTargetAvailable(true)
-    }, 900)
 
     return () => {
       window.clearInterval(timer)
-      window.clearInterval(spawn)
     }
   }, [playing])
 
@@ -43,17 +60,16 @@ export function FunZone() {
     setScore(0)
     setSeconds(20)
     setTarget((current) => current + 1)
-    setTargetAvailable(true)
     setMessage('')
     setPlaying(true)
+    recordFunZoneActivity('arcade')
   }
 
   const catchPrize = () => {
-    if (!playing || !targetAvailable) return
+    if (!playing) return
     if (score + 1 >= 5) setPlaying(false)
     setScore((current) => current + 1)
     setTarget((current) => current + 1)
-    setTargetAvailable(false)
   }
 
   const saveSouvenir = (id: string, name: string, category: string) => {
@@ -80,7 +96,8 @@ export function FunZone() {
   }
 
   const takePhoto = () => {
-    if (saveSouvenir('fun-zone-photo', 'Photo-booth strip', 'memory')) {
+    recordFunZoneActivity('photo')
+    if (!photoTaken && saveSouvenir('fun-zone-photo', 'Photo-booth strip', 'memory')) {
       setPhotoTaken(true)
       setMessage('A little photo-booth keepsake was added to your bag.')
     }
@@ -97,30 +114,36 @@ export function FunZone() {
       </header>
 
       <nav className="fun-zone-tabs" aria-label="Park activities">
-        <button type="button" className={tab === 'arcade' ? 'active' : ''} onClick={() => setTab('arcade')}>Arcade</button>
-        <button type="button" className={tab === 'photo' ? 'active' : ''} onClick={() => setTab('photo')}>Photo booth</button>
-        <button type="button" className={tab === 'ferris' ? 'active' : ''} onClick={() => setTab('ferris')}>Ferris wheel</button>
+        <button type="button" className={tab === 'arcade' ? 'active' : ''} onClick={() => {
+          setMessage('')
+          setTab('arcade')
+          saveFunZoneTab('arcade')
+        }}>Arcade</button>
+        <button type="button" className={tab === 'photo' ? 'active' : ''} onClick={() => {
+          setMessage('')
+          setTab('photo')
+          saveFunZoneTab('photo')
+        }}>Photo booth</button>
+        <button type="button" className={tab === 'ferris' ? 'active' : ''} onClick={() => {
+          setMessage('')
+          setTab('ferris')
+          saveFunZoneTab('ferris')
+        }}>Ferris wheel</button>
       </nav>
 
       {tab === 'arcade' && (
         <section className="fun-activity">
           <h3>Catch the falling stars!</h3>
           <p>Catch five glowing prizes before the timer runs out.</p>
-          <div className={`arcade-target${target % 2 ? ' alternate' : ''}`} aria-hidden="true">
-            {playing ? (target % 2 ? '✦' : '★') : '✧'}
+          <div className="sky" aria-label="Night sky">
+            {playing ? (
+              <button key={target} type="button" className="falling-star" style={{ left: `${10 + ((target * 37) % 75)}%` }}
+                onClick={catchPrize} onAnimationEnd={() => setTarget((current) => current + 1)} aria-label="Catch the falling star">★</button>
+            ) : score >= 5 ? <span className="sky-hearts">♥ ♥ ♥</span> : <span className="sky-hearts">✧ ✦ ✧</span>}
           </div>
           {playing ? (
             <>
               <p className="arcade-score">Caught {score} / 5 <span>{seconds}s</span></p>
-              <button
-                type="button"
-                className="fun-primary"
-                onClick={catchPrize}
-                disabled={!targetAvailable}
-                aria-label="Catch the falling star"
-              >
-                {targetAvailable ? 'Catch it!' : 'Wait for the next prize…'}
-              </button>
             </>
           ) : score >= 5 ? (
             <>
@@ -130,6 +153,7 @@ export function FunZone() {
               ) : (
                 <button type="button" className="fun-primary" onClick={claimTeddy}>Give Palak the teddy bear</button>
               )}
+              <button type="button" className="fun-primary" onClick={startArcade}>Play again</button>
             </>
           ) : (
             <>
@@ -143,16 +167,8 @@ export function FunZone() {
       {tab === 'photo' && (
         <section className="fun-activity">
           <h3>A keepsake from today</h3>
-          <p>Step into the booth for a little souvenir strip.</p>
-          <div className="photo-strip" aria-label="Illustrated photo booth souvenir">
-            <span className="photo-sun">✦</span>
-            <span className="photo-figure palak-figure" />
-            <span className="photo-figure abhyam-figure" />
-            <strong>OUR LITTLE WORLD</strong>
-          </div>
-          <button type="button" className="fun-primary" onClick={takePhoto} disabled={photoTaken}>
-            {photoTaken ? 'Keepsake saved' : 'Take a photo'}
-          </button>
+          <p>Squeeze in close. Three photos, just us.</p>
+          <PhotoBooth onDone={takePhoto} />
         </section>
       )}
 
@@ -160,15 +176,7 @@ export function FunZone() {
         <section className="fun-activity">
           <h3>Above the little city</h3>
           <p>The wheel turns slowly beneath the evening lights.</p>
-          <div className="ferris-view" aria-hidden="true">✦</div>
-          <button
-            type="button"
-            className="fun-primary"
-            onClick={() => setFerrisDialogue('The city looks like a tiny little world from up here.')}
-          >
-            Take a ride together
-          </button>
-          {ferrisDialogue && <p className="fun-status" role="status">{ferrisDialogue}</p>}
+          <FerrisRide onStart={() => recordFunZoneActivity('ferris')} />
         </section>
       )}
 

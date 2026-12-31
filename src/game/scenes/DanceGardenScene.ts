@@ -1,3 +1,4 @@
+import { addChibi } from './chibi'
 import Phaser from 'phaser'
 
 export class DanceGardenScene extends Phaser.Scene {
@@ -15,7 +16,9 @@ export class DanceGardenScene extends Phaser.Scene {
     this.add.rectangle(480, 270, 960, 540, 0x263b58)
     this.add.rectangle(480, 380, 960, 320, 0x3f634f)
     this.add.rectangle(480, 449, 960, 88, 0x61513f)
+    this.cameras.main.fadeIn(600, 20, 16, 40)
     this.drawMoonlight()
+    this.drawGarden()
     this.drawFairyLights()
     this.drawFlowers()
     this.drawDancers()
@@ -40,12 +43,14 @@ export class DanceGardenScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-SPACE', this.onInteract)
     window.addEventListener('game-interact', this.onInteract)
     window.addEventListener('game-dance-start', this.startDance)
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+    const cleanup = () => {
       this.input.keyboard?.off('keydown-E', this.onInteract)
       this.input.keyboard?.off('keydown-SPACE', this.onInteract)
       window.removeEventListener('game-interact', this.onInteract)
       window.removeEventListener('game-dance-start', this.startDance)
-    })
+    }
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, cleanup)
+    this.events.once(Phaser.Scenes.Events.DESTROY, cleanup)
   }
 
   private drawMoonlight(): void {
@@ -96,40 +101,33 @@ export class DanceGardenScene extends Phaser.Scene {
     }
   }
 
-  private drawDancers(): void {
-    const palak = this.createDancer('palak-down-idle', 440, 355, 0x668fab)
-    const abhyam = this.createDancer('abhyam-down-idle', 520, 355, 0x8f6047)
-    this.dancers = this.add.container(480, 355, [palak, abhyam]).setDepth(20)
-
-    this.tweens.add({
-      targets: this.dancers,
-      y: 349,
-      duration: 760,
-      yoyo: true,
-      repeat: -1,
-      ease: 'Sine.easeInOut',
-    })
-    this.tweens.add({
-      targets: [palak, abhyam],
-      angle: { from: -4, to: 4 },
-      duration: 1100,
-      yoyo: true,
-      repeat: -1,
-      ease: 'Sine.easeInOut',
-    })
+  private drawGarden(): void {
+    const g = this.add.graphics()
+    for (const x of [70, 190, 700, 890]) {
+      g.fillStyle(0x4b3428).fillRect(x - 7, 230, 14, 90)
+      g.fillStyle(0x2f5543).fillCircle(x, 215, 48).fillCircle(x - 34, 240, 32).fillCircle(x + 34, 240, 32)
+    }
+    // A rose arch behind the dancers.
+    g.lineStyle(10, 0x8a6a55).beginPath().arc(480, 310, 110, Math.PI, 0).strokePath()
+    g.lineBetween(370, 310, 370, 400).lineBetween(590, 310, 590, 400)
+    for (let i = 0; i <= 24; i += 1) {
+      const angle = Math.PI + (i / 24) * Math.PI
+      g.fillStyle(0x527345).fillCircle(480 + Math.cos(angle) * 110, 310 + Math.sin(angle) * 110, 11)
+      g.fillStyle(i % 2 ? 0xd9536f : 0xf3b6c0).fillCircle(480 + Math.cos(angle) * 112, 308 + Math.sin(angle) * 112, 6)
+    }
+    g.fillStyle(0xcdb58c).fillEllipse(480, 400, 300, 60)
+    g.lineStyle(3, 0xa88c66).strokeEllipse(480, 400, 250, 46)
+    this.add.ellipse(480, 395, 340, 90, 0xffd88a, 0.14)
   }
 
-  private createDancer(texture: string, x: number, y: number, color: number): Phaser.GameObjects.Container {
-    const dancer = this.add.container(x - 480, y - 355)
-    if (this.textures.exists(texture)) {
-      dancer.add(this.add.image(0, 0, texture).setScale(3))
-    } else {
-      dancer.add([
-        this.add.rectangle(0, 8, 24, 34, color),
-        this.add.circle(0, -18, 12, 0xe4b88a),
-      ])
+  private drawDancers(): void {
+    this.dancers = this.add.container(480, 405).setDepth(20)
+    for (const [who, x, tilt] of [['palak', -20, 6], ['abhyam', 20, -6]] as const) {
+      addChibi(this, who, 0, 0, 110, (image) => {
+        this.dancers?.add(image.setPosition(x, 0).setAngle(tilt))
+      })
     }
-    return dancer
+    this.tweens.add({ targets: this.dancers, x: 505, angle: 4, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' })
   }
 
   private onInteract = (): void => {
@@ -138,13 +136,6 @@ export class DanceGardenScene extends Phaser.Scene {
 
   private startDance = (): void => {
     if (!this.dancers) return
-    this.tweens.add({
-      targets: this.dancers.list,
-      angle: { from: -12, to: 12 },
-      duration: 520,
-      yoyo: true,
-      repeat: -1,
-      ease: 'Sine.easeInOut',
-    })
+    this.tweens.add({ targets: this.dancers, y: 395, duration: 450, yoyo: true, repeat: -1 })
   }
 }

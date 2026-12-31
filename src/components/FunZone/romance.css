@@ -1,0 +1,29 @@
+.sky { position: relative; height: 170px; margin: 8px 0; overflow: hidden; border-radius: 10px; background: linear-gradient(#1d2247, #6b4a72); }
+.falling-star { position: absolute; top: -44px; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: #ffdf8a; font-size: 34px; cursor: pointer; text-shadow: 0 0 12px #ffdf8a; animation: drop 2.2s linear forwards; }
+.sky-hearts { display: block; margin-top: 65px; text-align: center; color: #ff9db0; font-size: 28px; }
+.booth { position: relative; display: flex; gap: 6px; margin: 8px 0; padding: 8px; background: #4b3428; }
+.frame { position: relative; flex: 1; height: 100px; margin: 0; display: grid; place-items: center; overflow: hidden; background: #2b211d; color: #fff4d6; font-size: 26px; }
+.frame.developed { background: linear-gradient(#f6c1c9, #f6dfb8); animation: develop 0.8s ease-out; }
+.frame i { position: absolute; bottom: 18px; width: 24px; height: 38px; border-radius: 12px 12px 4px 4px; background: #668fab; left: 14%; }
+.frame i + i { left: auto; right: 14%; background: #8f6047; }
+.frame i::before { content: ''; position: absolute; top: -18px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: #e4b88a; box-shadow: inset 0 7px #30241f; }
+.pose-1 i:first-of-type { left: 25%; rotate: 8deg; }
+.pose-1 i + i { right: 25%; rotate: -8deg; }
+.pose-2 i:first-of-type { left: 30%; rotate: 16deg; }
+.pose-2 i + i { right: 30%; rotate: -16deg; }
+.frame em { position: absolute; top: 4px; color: #d9536f; font-style: normal; font-size: 18px; }
+.frame figcaption { position: absolute; bottom: 2px; color: #4b3428; font-size: 10px; }
+.flash { position: absolute; inset: 0; background: #fff; pointer-events: none; animation: flash 0.4s forwards; }
+.ride-stage { position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 12px; overflow: auto; background: rgba(15, 17, 38, 0.94); color: #fff4d6; text-align: center; font-family: Georgia, serif; }
+.ride-stage .ride { width: 280px; flex: none; zoom: 1.2; background: linear-gradient(#141a3d, #6b4a72); }
+@media (min-width: 700px) and (min-height: 700px) { .ride-stage .ride { zoom: 2.3; } }
+.ride-moon { position: absolute; right: 22px; top: 18px; width: 28px; height: 28px; border-radius: 50%; background: #fff1c9; box-shadow: 0 0 20px #fff1c9; }
+.ride.top .ride-cabin b:first-child { rotate: 12deg; }
+.ride.top .ride-cabin b:last-child { rotate: -12deg; }
+.ride-hearts span { position: absolute; left: 46%; top: 30px; color: #ff9db0; opacity: 0; animation: rise 2s 4s infinite; }
+.ride-hearts span:nth-child(2) { left: 54%; animation-delay: 4.6s; }
+.ride-hearts span:nth-child(3) { left: 50%; animation-delay: 5.2s; }
+@keyframes drop { to { transform: translateY(214px) rotate(220deg); } }
+@keyframes develop { from { filter: brightness(2.5) sepia(1); transform: translateY(-12px); } }
+@keyframes flash { to { opacity: 0; } }
+@keyframes rise { 0% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-30px); } }

@@ -1,12 +1,21 @@
 import { useState } from 'react'
 import { birthdaySurprise } from '../../data/birthdaySurprise'
+import { readJourneyState, updateJourneyState } from '../../game/systems/journeyStore'
 
 interface BirthdayRevealProps {
   onReturn: () => void
 }
 
 export function BirthdayReveal({ onReturn }: BirthdayRevealProps) {
-  const [showMessage, setShowMessage] = useState(false)
+  const [showMessage, setShowMessage] = useState(() => readJourneyState().completed.surprise)
+
+  const openSurprise = () => {
+    setShowMessage(true)
+    updateJourneyState((journey) => ({
+      ...journey,
+      completed: { ...journey.completed, surprise: true },
+    }))
+  }
 
   return (
     <main className="birthday-reveal">
@@ -19,7 +28,7 @@ export function BirthdayReveal({ onReturn }: BirthdayRevealProps) {
             <p className="eyebrow">A little world, made for you</p>
             <h1>One last surprise</h1>
             <p>Whenever you're ready, birthday girl.</p>
-            <button type="button" className="start-button" onClick={() => setShowMessage(true)}>
+            <button type="button" className="start-button" onClick={openSurprise}>
               OPEN YOUR SURPRISE
             </button>
           </>
@@ -27,26 +36,13 @@ export function BirthdayReveal({ onReturn }: BirthdayRevealProps) {
           <>
             <p className="eyebrow">Made with love by Abhyam</p>
             <h1>{birthdaySurprise.title}</h1>
-            <div className="reveal-media">
-              <div className="reveal-photo">
-                {birthdaySurprise.photoSrc ? (
-                  <img src={birthdaySurprise.photoSrc} alt="Abhyam and Palak" />
-                ) : (
-                  <span>{birthdaySurprise.photoPlaceholder}</span>
-                )}
-              </div>
-              <div className="reveal-video">
-                {birthdaySurprise.videoSrc ? (
-                  <video controls preload="metadata" src={birthdaySurprise.videoSrc}>
-                    Your browser does not support video playback.
-                  </video>
-                ) : (
-                  <span>{birthdaySurprise.videoPlaceholder}</span>
-                )}
-              </div>
-            </div>
             <div className="reveal-letter">
               {birthdaySurprise.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 12, margin: '12px 0' }}>
+              {birthdaySurprise.photos.map((src) => (
+                <img key={src} src={src} alt="Abhyam and Palak" style={{ flex: '1 1 220px', minWidth: 0, maxWidth: '100%', maxHeight: '55dvh', objectFit: 'contain' }} />
+              ))}
             </div>
             <button type="button" className="bakery-secondary" onClick={onReturn}>Return to our little world</button>
           </>

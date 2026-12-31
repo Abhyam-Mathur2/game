@@ -26,7 +26,7 @@ export function MemoryGallery() {
         onClick={() => setOpen(!open)}
         aria-expanded={open}
       >
-        Memory journal {unlockedLetters.length}/{loveLetters.length}
+        Journal · Letters found: {unlockedLetters.length}/{loveLetters.length}
       </button>
       {open && (
         <section className="memory-journal-panel" aria-label="Memory gallery and love letters">
@@ -37,9 +37,8 @@ export function MemoryGallery() {
           <div className="memory-gallery-grid">
             {personalMemories.map((memory) => (
               <article className="memory-card" key={memory.id}>
-                <div className="memory-photo-placeholder">{memory.photoPlaceholder}</div>
+                <img src={memory.photoSrc} alt={memory.title} style={{ width: '100%', height: 220, objectFit: 'contain' }} />
                 <h3>{memory.title}</h3>
-                <p>{memory.description}</p>
               </article>
             ))}
           </div>

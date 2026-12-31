@@ -1,9 +1,13 @@
+import { drawFerryScenery } from './scenery'
+import { addChibi } from './chibi'
 import Phaser from 'phaser'
+import { readJourneyState, updateJourneyState } from '../systems/journeyStore'
 
 const rideDialogue = [
-  'The river carries the city lights beside you.',
-  'For a little while, there is nowhere else to be.',
-  'Just the water, the evening sky, and this moment together.',
+  "Come on, our ferry is here! Let's sit together for a while.",
+  "It's so peaceful here. I wish we could take a real ride like this someday.",
+  "Just imagine us sitting here, watching everything around us.",
+  "For now, let's enjoy our little ride.",
 ]
 
 export class FerryScene extends Phaser.Scene {
@@ -17,14 +21,19 @@ export class FerryScene extends Phaser.Scene {
   }
 
   create(): void {
+    const savedIndex = readJourneyState().ferry.dialogueIndex
+    this.dialogueIndex = savedIndex
+    this.rideStarted = savedIndex >= 0
     window.dispatchEvent(new CustomEvent('game-scene-change', {
       detail: { scene: 'FerryScene' },
     }))
     this.cameras.main.fadeIn(700)
     this.drawSkyAndWater()
+    drawFerryScenery(this)
     this.drawDock()
     this.drawFerry()
     this.drawWaterReflections()
+    this.add.rectangle(480, 170, 960, 150, 0xe9798f, 0.22)
     this.createDialogue()
     this.add.text(480, 507, 'Press E, Space, or Interact to share the ride', {
       fontFamily: 'monospace',
@@ -38,12 +47,14 @@ export class FerryScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-SPACE', this.advanceDialogue)
     window.addEventListener('game-interact', this.advanceDialogue)
     window.addEventListener('game-control', this.onTouchControl)
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+    const cleanup = () => {
       this.input.keyboard?.off('keydown-E', this.advanceDialogue)
       this.input.keyboard?.off('keydown-SPACE', this.advanceDialogue)
       window.removeEventListener('game-interact', this.advanceDialogue)
       window.removeEventListener('game-control', this.onTouchControl)
-    })
+    }
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, cleanup)
+    this.events.once(Phaser.Scenes.Events.DESTROY, cleanup)
   }
 
   update(): void {
@@ -129,10 +140,16 @@ export class FerryScene extends Phaser.Scene {
   }
 
   private drawPassengers(ferry: Phaser.GameObjects.Container): void {
-    if (!this.textures.exists('palak-down-idle') || !this.textures.exists('abhyam-down-idle')) return
-    const palak = this.add.image(-28, -15, 'palak-down-idle').setScale(1.3)
-    const abhyam = this.add.image(28, -15, 'abhyam-down-idle').setScale(1.3)
-    ferry.add([palak, abhyam])
+    // Shoulder to shoulder on the deck.
+    addChibi(this, 'palak', -13, 8, 92, (palak) => {
+      ferry.add(palak.setAngle(5))
+      addChibi(this, 'abhyam', 13, 8, 92, (abhyam) => {
+        ferry.add(abhyam.setAngle(-5))
+        const heart = this.add.text(0, -88, '\u2665', { fontSize: '22px', color: '#ff8fa8' }).setOrigin(0.5)
+        ferry.add(heart)
+        this.tweens.add({ targets: heart, y: -110, alpha: 0.1, duration: 1600, repeat: -1 })
+      })
+    })
   }
 
   private drawWaterReflections(): void {
@@ -160,23 +177,27 @@ export class FerryScene extends Phaser.Scene {
       strokeThickness: 5,
       wordWrap: { width: 720 },
     }).setOrigin(0.5).setScrollFactor(0).setDepth(50)
+    if (this.dialogueIndex >= 0) {
+      this.dialogueText.setText(rideDialogue[this.dialogueIndex])
+    }
   }
 
   private advanceDialogue = (): void => {
-    if (!this.rideStarted) {
-      this.rideStarted = true
-      this.dialogueIndex = 0
-    } else {
-      this.dialogueIndex += 1
-    }
-
-    if (this.dialogueIndex >= rideDialogue.length) {
+    const nextIndex = this.rideStarted ? this.dialogueIndex + 1 : 0
+    this.rideStarted = true
+    if (nextIndex >= rideDialogue.length) {
+      window.dispatchEvent(new CustomEvent('ferry-lanterns'))
       this.dialogueText?.setText('The ferry returns to the little city. Take your time exploring.')
-      this.dialogueIndex = rideDialogue.length
       return
     }
 
+    this.dialogueIndex = nextIndex
     this.dialogueText?.setText(rideDialogue[this.dialogueIndex])
+    if (nextIndex === rideDialogue.length - 1) window.dispatchEvent(new CustomEvent('ferry-lanterns'))
+    updateJourneyState((journey) => ({
+      ...journey,
+      ferry: { dialogueIndex: this.dialogueIndex },
+    }))
   }
 
   private onTouchControl = (event: Event): void => {

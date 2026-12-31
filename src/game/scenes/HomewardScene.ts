@@ -29,12 +29,14 @@ export class HomewardScene extends Phaser.Scene {
     window.addEventListener('birthday-reveal', this.onBirthdayReveal)
     this.input.keyboard?.on('keydown-E', this.onInteract)
     this.input.keyboard?.on('keydown-SPACE', this.onInteract)
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+    const cleanup = () => {
       window.removeEventListener('game-interact', this.onInteract)
       window.removeEventListener('birthday-reveal', this.onBirthdayReveal)
       this.input.keyboard?.off('keydown-E', this.onInteract)
       this.input.keyboard?.off('keydown-SPACE', this.onInteract)
-    })
+    }
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, cleanup)
+    this.events.once(Phaser.Scenes.Events.DESTROY, cleanup)
   }
 
   private drawHome(): void {

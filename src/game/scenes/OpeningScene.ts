@@ -1,6 +1,52 @@
+import { addFlirtyLines } from './flirtyLines'
+import { drawFriend, friends } from './friends'
+import { drawTownScenery } from './townScenery'
+import { addCloseHearts, addTownAmbience } from './townAmbience'
 import Phaser from 'phaser'
 import { loveLetters } from '../../data/loveLetters'
 import { readUnlockedLetters, unlockLetter } from '../systems/memoryStore'
+import {
+  canEnterStop,
+  nextIncompleteStop,
+  readJourneyState,
+  savePlayerPosition,
+  updateJourneyState,
+  type GameSceneKey,
+  type JourneyStop,
+} from '../systems/journeyStore'
+
+const stopForScene: Partial<Record<GameSceneKey, JourneyStop>> = {
+  BakeryScene: 'bakery',
+  MallScene: 'mall',
+  FerryScene: 'ferry',
+  FunZoneScene: 'funZone',
+  DanceGardenScene: 'danceGarden',
+  HomewardScene: 'homeward',
+}
+
+const stopLabels: Record<JourneyStop, string> = {
+  bakery: 'the bakery',
+  mall: 'the mall',
+  ferry: 'the ferry',
+  funZone: 'the fun zone',
+  danceGarden: 'the dance garden',
+  homeward: 'the walk home',
+  surprise: 'the birthday surprise',
+}
+
+function getMissingRequirement(stop: JourneyStop, journey: ReturnType<typeof readJourneyState>): string {
+  if (stop === 'bakery') {
+    return journey.bakery.cakePurchased
+      ? 'Blow out the candles at the bakery first'
+      : 'Buy a cake at the bakery first'
+  }
+  if (stop === 'mall') return 'Visit the mall first'
+  if (stop === 'ferry') return 'Visit the ferry first'
+  if (stop === 'funZone') return 'Try one activity at the fun zone first'
+  if (stop === 'danceGarden') return 'Visit the dance garden first'
+  if (stop === 'homeward') return 'Finish the walk home first'
+  return 'Complete the walk home first'
+}
 
 interface InteractionTarget {
   x: number
@@ -18,6 +64,7 @@ export class OpeningScene extends Phaser.Scene {
   private companionHistory: Array<{ x: number; y: number }> = []
   private colliders: Phaser.GameObjects.GameObject[] = []
   private interactionTargets: InteractionTarget[] = []
+  private lastPositionSaveAt = 0
 
   constructor() {
     super('OpeningScene')
@@ -52,9 +99,6 @@ export class OpeningScene extends Phaser.Scene {
     this.drawHiddenLetter('letter-city-square', 890, 600)
     this.drawHiddenLetter('letter-river-path', 1190, 815)
     this.drawHiddenLetter('letter-homeward', 1510, 580)
-    this.drawNPC(350, 610, 'Mira', 'The cake here always smells like a celebration.')
-    this.drawNPC(1250, 650, 'Leo', 'The waterfront path is just beyond the square.')
-
     this.drawTree(420, 180)
     this.drawTree(520, 420)
     this.drawTree(820, 150)
@@ -70,8 +114,14 @@ export class OpeningScene extends Phaser.Scene {
     this.drawSignpost(770, 740, 'CITY CENTRE')
 
     this.createCharacterTextures()
-    this.palak = this.physics.add.sprite(780, 720, 'palak-down-idle', 0)
-    this.abhyam = this.physics.add.sprite(735, 750, 'abhyam-down-idle', 0)
+    const savedPosition = readJourneyState().positions.OpeningScene
+    this.palak = this.physics.add.sprite(savedPosition?.x ?? 780, savedPosition?.y ?? 720, 'palak-down-idle', 0)
+    this.abhyam = this.physics.add.sprite(
+      (savedPosition?.x ?? 780) - 45,
+      (savedPosition?.y ?? 720) + 30,
+      'abhyam-down-idle',
+      0,
+    )
     this.palak.setDepth(20)
     this.abhyam.setDepth(19)
     this.palak.setCollideWorldBounds(true)
@@ -87,6 +137,19 @@ export class OpeningScene extends Phaser.Scene {
     }
 
     this.createAnimations()
+    addTownAmbience(this)
+    addCloseHearts(this, this.palak, this.abhyam)
+    drawTownScenery(this)
+    addFlirtyLines(this, this.palak, this.abhyam)
+    for (const friend of friends) {
+      drawFriend(this, friend, this.palak.scaleX)
+      this.interactionTargets.push({
+        x: friend.x,
+        y: friend.y,
+        prompt: `Talk to ${friend.name}`,
+        action: () => window.dispatchEvent(new CustomEvent('friend-talk', { detail: friend.name })),
+      })
+    }
     this.cameras.main.startFollow(this.palak, true, 0.09, 0.09)
     this.cameras.main.setRoundPixels(true)
 
@@ -108,10 +171,13 @@ export class OpeningScene extends Phaser.Scene {
     window.addEventListener('game-control', this.onTouchControl)
     window.addEventListener('game-interact', this.onInteract)
 
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+    const cleanup = () => {
+      if (this.palak) savePlayerPosition('OpeningScene', { x: this.palak.x, y: this.palak.y })
       window.removeEventListener('game-control', this.onTouchControl)
       window.removeEventListener('game-interact', this.onInteract)
-    })
+    }
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, cleanup)
+    this.events.once(Phaser.Scenes.Events.DESTROY, cleanup)
   }
 
   update(): void {
@@ -139,7 +205,11 @@ export class OpeningScene extends Phaser.Scene {
     this.palak.setVelocity(vx * 145, vy * 145)
     this.updateCharacterAnimation(this.palak, 'palak', vx, vy)
 
-    this.companionHistory.unshift({ x: this.palak.x, y: this.palak.y })
+    // Record only real movement, so Abhyam stops beside her and not underneath her.
+    const latest = this.companionHistory[0]
+    if (!latest || Math.abs(latest.x - this.palak.x) + Math.abs(latest.y - this.palak.y) > 1) {
+      this.companionHistory.unshift({ x: this.palak.x, y: this.palak.y })
+    }
     if (this.companionHistory.length > 24) {
       this.companionHistory.pop()
     }
@@ -157,6 +227,11 @@ export class OpeningScene extends Phaser.Scene {
       this.showPrompt(`${nearest.prompt}  [E]`)
     } else {
       this.hidePrompt()
+    }
+
+    if (this.time.now - this.lastPositionSaveAt >= 500) {
+      savePlayerPosition('OpeningScene', { x: this.palak.x, y: this.palak.y })
+      this.lastPositionSaveAt = this.time.now
     }
   }
 
@@ -186,9 +261,10 @@ export class OpeningScene extends Phaser.Scene {
     else if (Math.abs(vy) > 0.1) direction = vy < 0 ? 'up' : 'down'
 
     const moving = Math.abs(vx) > 0.1 || Math.abs(vy) > 0.1
-    const walkPhase = Math.floor(this.time.now / 150) % 2
-    const texture = moving
-      ? `${prefix}-${direction}-walk-${walkPhase}`
+    // Four steps: left foot, pass, right foot, pass.
+    const step = Math.floor(this.time.now / 120) % 4
+    const texture = moving && step % 2 === 0
+      ? `${prefix}-${direction}-walk-${step / 2}`
       : `${prefix}-${direction}-idle`
     if (character.texture.key !== texture) {
       character.setTexture(texture)
@@ -266,7 +342,7 @@ export class OpeningScene extends Phaser.Scene {
     const graphics = this.make.graphics({ x: 0, y: 0, add: false })
     const isPalak = character === 'palak'
     const skin = 0xe4b88a
-    const hair = 0x30241f
+    const hair = character === 'palak' ? 0x7a4a2a : 0x30241f
     const shirt = isPalak ? 0x668fab : 0x8f6047
     const trousers = isPalak ? 0x5a3d31 : 0x40556a
     const backpack = 0x9b6848
@@ -307,6 +383,7 @@ export class OpeningScene extends Phaser.Scene {
       graphics.fillStyle(skin)
       graphics.fillRect(5, 5, 6, 5)
       graphics.fillStyle(0x33231b)
+      graphics.fillStyle(character === 'palak' ? 0x7a4a2a : 0x30241f)
       graphics.fillRect(6, 7, 1, 1)
       graphics.fillRect(9, 7, 1, 1)
       if (isPalak) {
@@ -424,34 +501,26 @@ export class OpeningScene extends Phaser.Scene {
       y: y + 20,
       prompt,
       action: () => {
-        localStorage.setItem('our-little-world:lastLocation', 'neighbourhood')
+        const stop = stopForScene[sceneName]
+        const journey = readJourneyState()
+        if (stop && !canEnterStop(stop, journey)) {
+          const nextStop = nextIncompleteStop(journey)
+          this.showInteraction(nextStop
+            ? getMissingRequirement(nextStop, journey)
+            : `Complete ${stopLabels.surprise} first`)
+          return
+        }
+        const position = this.palak ? { x: this.palak.x, y: this.palak.y } : { x, y }
+        updateJourneyState((current) => ({
+          ...current,
+          currentScene: sceneName,
+          positions: { ...current.positions, OpeningScene: position },
+        }), false)
         this.cameras.main.fadeOut(500, 75, 52, 40)
         this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
           this.scene.start(sceneName)
         })
       },
-    })
-  }
-
-  private drawNPC(x: number, y: number, name: string, dialogue: string): void {
-    const npc = this.add.container(x, y).setDepth(12)
-    const body = this.add.rectangle(0, 8, 14, 18, 0x6a4f87)
-    const head = this.add.rectangle(0, -5, 10, 10, 0xe4b88a)
-    const hair = this.add.rectangle(0, -9, 12, 5, 0x3b2b25)
-    npc.add([body, head, hair])
-    this.add.text(x, y - 28, name, {
-      fontFamily: 'monospace',
-      fontSize: '10px',
-      color: '#fff4d6',
-      backgroundColor: '#4b3428',
-      padding: { x: 5, y: 3 },
-    }).setOrigin(0.5).setDepth(13)
-
-    this.interactionTargets.push({
-      x,
-      y,
-      prompt: `Talk to ${name}`,
-      action: () => this.showInteraction(dialogue),
     })
   }
 

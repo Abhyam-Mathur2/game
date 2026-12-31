@@ -1,0 +1,10 @@
+.wheel-svg { width: min(94vw, 68vh); flex: none; }
+.wheel { transform-origin: 200px 200px; animation: ride 13.5s 0.8s ease-in-out both; }
+.upright { animation: counter 13.5s 0.8s ease-in-out both; }
+.twinkle { animation: twinkle 1.2s infinite alternate; }
+.burst { animation: burst 1.5s infinite ease-out; }
+@keyframes ride { 33%, 66% { transform: rotate(180deg); } 100% { transform: rotate(360deg); } }
+@keyframes counter { 33%, 66% { transform: rotate(-180deg); } 100% { transform: rotate(-360deg); } }
+@keyframes twinkle { to { opacity: 0.3; } }
+@keyframes burst { from { transform: scale(0.2); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .wheel, .upright, .twinkle, .burst { animation: none; } }

@@ -1,0 +1,55 @@
+.dance-stage { position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 12px; overflow: auto; background: linear-gradient(#141735, #54355f); color: #fff4d6; font-family: Georgia, serif; text-align: center; }
+.dance-stage h1 { margin: 0; font-size: clamp(26px, 7vw, 56px); color: #ffd88a; text-shadow: 0 0 18px #ff8fa8; animation: appear 2s both; }
+.couple { width: min(94vw, 80vh); flex: none; }
+.dance-stage p { margin: 0; font-size: 20px; }
+.dance-stage p.love { font-size: 34px; color: #ffb0c0; animation: appear 1.5s both; }
+.pair, .her, .him { transform-box: fill-box; transform-origin: 50% 100%; }
+.pair { animation: sway 2s ease-in-out infinite alternate; }
+.steps .pair { animation: travel 2.4s ease-in-out infinite; }
+.couple .leg.left { animation: lift 1.2s ease-in-out infinite; }
+.couple .leg.right { animation: lift 1.2s 0.6s ease-in-out infinite; }
+.spin .her { animation: spin 1.6s ease-in-out infinite; }
+.dip .her { animation: dip 2.5s ease-in-out infinite; }
+.dip .him { animation: lean 2.5s ease-in-out infinite; }
+.close .her { transform: translateX(10px) rotate(6deg); }
+.close .him { transform: translateX(-10px) rotate(-6deg); }
+.close .leg.left, .close .leg.right { animation: none; }
+.lamp { animation: glow 1.4s infinite alternate; }
+.heart { animation: glow 0.8s infinite alternate; }
+.petals { position: fixed; inset: 0; pointer-events: none; }
+.petals i { position: absolute; top: -20px; width: 14px; height: 11px; border-radius: 80% 0 80% 40%; background: #ffc1d0; opacity: 0; animation: blossom linear infinite; }
+@keyframes sway { from { transform: rotate(-3deg) translateX(-8px); } to { transform: rotate(3deg) translateX(8px); } }
+@keyframes travel { 25% { transform: translate(-30px, -4px); } 50% { transform: translate(0, 0); } 75% { transform: translate(30px, -4px); } }
+@keyframes lift { 50% { transform: translateY(-7px); } }
+@keyframes spin { 25% { transform: scaleX(0.15); } 50% { transform: scaleX(-1); } 75% { transform: scaleX(0.15); } }
+@keyframes dip { 40%, 70% { transform: rotate(-28deg); } }
+@keyframes lean { 40%, 70% { transform: rotate(-12deg) translateX(-12px); } }
+@keyframes glow { to { opacity: 0.35; } }
+@keyframes blossom { 0% { opacity: 1; transform: translate(0, 0) rotate(0); } 100% { opacity: 0.8; transform: translate(60px, 105vh) rotate(540deg); } }
+@keyframes appear { from { opacity: 0; transform: scale(0.6); } }
+@media (prefers-reduced-motion: reduce) { .dance-stage * { animation: none !important; } .petals { display: none; } }
+
+.dance-stage { justify-content: safe center; }
+.dance-stage .couple { border-radius: 18px; background: radial-gradient(ellipse at 50% 85%, rgba(255, 216, 138, 0.22), transparent 65%); }
+.arm { animation: appear-arm 0.6s both; }
+.note { opacity: 0; animation: float 4s ease-out infinite; }
+.spot { opacity: 0.12; animation: glow 1.6s infinite alternate; }
+.dots { display: flex; gap: 8px; }
+.dots i { width: 9px; height: 9px; border-radius: 50%; background: rgba(255, 244, 214, 0.3); transition: background 0.4s; }
+.dots i.on { background: #ff9db0; }
+.offer { animation: give 1.4s ease-out both; }
+.rise { animation: up 7s ease-in forwards; }
+@keyframes appear-arm { from { opacity: 0; } }
+@keyframes float { 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-110px); } }
+@keyframes give { from { transform: translate(40px, 12px) scale(0.5); opacity: 0; } }
+@keyframes up { to { transform: translateY(-260px) scale(0.45); } }
+
+.dance-stage .couple.sky-scene { width: min(96vw, 92vh); background: none; overflow: hidden; }
+.boat { animation: bob 3s ease-in-out infinite alternate; }
+.ours { animation: ascend 9s ease-in-out forwards; }
+.float-up { animation: rise-in 9s ease-out both; }
+.shine { opacity: 0.45; animation: shine-in 2.5s ease-in both; }
+@keyframes bob { to { transform: translateY(3px); } }
+@keyframes ascend { to { transform: translate(-8px, -88px) scale(0.8); } }
+@keyframes rise-in { from { opacity: 0; transform: translateY(130px); } 25% { opacity: 1; } }
+@keyframes shine-in { from { opacity: 0; } }

@@ -18,6 +18,11 @@ export class FunZoneScene extends Phaser.Scene {
     this.drawArcadeCabinets()
     this.drawPhotoBooth()
     this.drawLights()
+    this.add.circle(110, 80, 26, 0xfff1c9).setDepth(2)
+    for (let i = 0; i < 9; i += 1) {
+      const heart = this.add.text(80 + i * 100, 470, '\u2665', { fontSize: '16px', color: '#ffb0c0' }).setDepth(20).setAlpha(0)
+      this.tweens.add({ targets: heart, y: 150, alpha: { from: 0.9, to: 0 }, duration: 6000, delay: i * 700, repeat: -1 })
+    }
 
     this.add.text(480, 38, 'THE LITTLE FUN ZONE', {
       fontFamily: 'monospace',
@@ -38,11 +43,13 @@ export class FunZoneScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-E', this.showInteraction)
     this.input.keyboard?.on('keydown-SPACE', this.showInteraction)
     window.addEventListener('game-interact', this.showInteraction)
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+    const cleanup = () => {
       this.input.keyboard?.off('keydown-E', this.showInteraction)
       this.input.keyboard?.off('keydown-SPACE', this.showInteraction)
       window.removeEventListener('game-interact', this.showInteraction)
-    })
+    }
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, cleanup)
+    this.events.once(Phaser.Scenes.Events.DESTROY, cleanup)
   }
 
   private drawFerrisWheel(): void {

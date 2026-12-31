@@ -1,15 +1,31 @@
-import { useState } from 'react'
+import { Treats } from '../Treats/Treats'
+import { waffles } from '../Treats/menus'
+import { useEffect, useRef, useState } from 'react'
+import './celebration.css'
 import { cakeChoices } from '../../data/cakes'
 import { addInventoryItem, readInventory, type InventoryItem } from '../../game/systems/inventory'
+import { readJourneyState, updateJourneyState } from '../../game/systems/journeyStore'
 
 type BakeryStage = 'choose' | 'candles' | 'wish'
 
 export function BakeryCounter() {
-  const [stage, setStage] = useState<BakeryStage>('choose')
-  const [selectedCakeId, setSelectedCakeId] = useState(cakeChoices[0].id)
+  const [stage, setStage] = useState<BakeryStage>(() => {
+    const bakery = readJourneyState().bakery
+    if (!bakery.cakePurchased) return 'choose'
+    return bakery.candlesRemaining === 0 ? 'wish' : 'candles'
+  })
+  const [selectedCakeId, setSelectedCakeId] = useState(
+    () => readJourneyState().bakery.cakeId ?? cakeChoices[0].id,
+  )
   const [inventory, setInventory] = useState<InventoryItem[]>(readInventory)
-  const [candles, setCandles] = useState([true, true, true, true, true])
+  const [candles, setCandles] = useState(() => {
+    const remaining = readJourneyState().bakery.candlesRemaining
+    return Array.from({ length: 5 }, (_, index) => index < remaining)
+  })
   const [message, setMessage] = useState('')
+  const [shared, setShared] = useState(false)
+  const timers = useRef<number[]>([])
+  useEffect(() => () => timers.current.forEach(window.clearTimeout), [])
   const selectedCake = cakeChoices.find((cake) => cake.id === selectedCakeId) ?? cakeChoices[0]
   const cakeCount = inventory.filter((item) => item.category === 'cake').length
 
@@ -22,6 +38,22 @@ export function BakeryCounter() {
         acquiredAt: Date.now(),
       })
       setInventory(updatedInventory)
+      const saved = updateJourneyState((journey) => ({
+        ...journey,
+        bakery: {
+          ...journey.bakery,
+          cakeId: selectedCake.id,
+          cakePurchased: true,
+          candlesRemaining: 5,
+        },
+      }))
+      if (!saved) {
+        setMessage('The cake was added, but your progress could not be saved.')
+        return
+      }
+      setCandles([true, true, true, true, true])
+      setShared(false)
+      setStage('candles')
       setMessage(`${selectedCake.name} added to your bag!`)
     } catch (error) {
       console.error('Could not save the cake purchase.', error)
@@ -32,12 +64,27 @@ export function BakeryCounter() {
   const blowOutCandle = (index: number) => {
     const remaining = candles.map((isLit, candleIndex) => candleIndex === index ? false : isLit)
     setCandles(remaining)
-    if (remaining.every((isLit) => !isLit)) setStage('wish')
+    const candlesRemaining = remaining.filter(Boolean).length
+    updateJourneyState((journey) => ({
+      ...journey,
+      bakery: { ...journey.bakery, candlesRemaining },
+    }))
+    // Wait so the last puff of smoke is visible.
+    if (candlesRemaining === 0) timers.current.push(window.setTimeout(() => setStage('wish'), 900))
   }
 
   const blowOutAllCandles = () => {
-    setCandles([false, false, false, false, false])
-    setStage('wish')
+    // Progress is saved at once; the flames then go out one by one.
+    candles.forEach((_, index) => {
+      timers.current.push(window.setTimeout(() => {
+        setCandles((current) => current.map((lit, i) => (i === index ? false : lit)))
+      }, index * 250))
+    })
+    updateJourneyState((journey) => ({
+      ...journey,
+      bakery: { ...journey.bakery, candlesRemaining: 0 },
+    }))
+    timers.current.push(window.setTimeout(() => setStage('wish'), 2100))
   }
 
   return (
@@ -52,7 +99,7 @@ export function BakeryCounter() {
 
       {stage === 'choose' && (
         <>
-          <p className="bakery-description">Pick whichever one feels right. There are no wrong choices.</p>
+          <p className="bakery-description">First stop, cake! Pick one, birthday girl. Today you're allowed to be as picky as you want. I'm getting a piece too.</p>
           <div className="cake-options">
             {cakeChoices.map((cake) => (
               <button
@@ -62,6 +109,10 @@ export function BakeryCounter() {
                 onClick={() => {
                   setSelectedCakeId(cake.id)
                   setMessage('')
+                  updateJourneyState((journey) => ({
+                    ...journey,
+                    bakery: { ...journey.bakery, cakeId: cake.id },
+                  }))
                 }}
                 aria-pressed={selectedCakeId === cake.id}
               >
@@ -93,6 +144,7 @@ export function BakeryCounter() {
 
       {stage === 'candles' && (
         <section className="candle-game">
+          <p>Here's your cake, birthday girl. Close your eyes and make a wish. Don't tell me, or it won't come true!</p>
           <p>Click each candle to blow it out.</p>
           <div className="birthday-cake" aria-label={`${candles.filter(Boolean).length} candles still lit`}>
             {candles.map((isLit, index) => (
@@ -119,14 +171,23 @@ export function BakeryCounter() {
 
       {stage === 'wish' && (
         <section className="wish-message" role="status">
+          <div className="confetti" aria-hidden="true">
+            {Array.from({ length: 24 }, (_, i) => (
+              <i key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i % 8) * 0.12}s`, background: ['#ffd88a', '#e98f9f', '#83a9b5'][i % 3] }} />
+            ))}
+          </div>
           <span aria-hidden="true">✦</span>
           <h3>Make a wish, birthday girl!</h3>
-          <p>All the candles are out. Your birthday adventure is just beginning.</p>
+          <p>Happy birthday, Palak! Now cut the cake, and save me a big piece.</p>
+          {shared ? (
+            <p className="slice-line">“Here, first bite is yours. Actually, I think I’ll steal a little too. We have to share, right?”</p>
+          ) : (
+            <button type="button" className="bakery-primary" onClick={() => setShared(true)}>Share a slice</button>
+          )}
           <button
             type="button"
             className="bakery-secondary"
             onClick={() => {
-              setCandles([true, true, true, true, true])
               setStage('choose')
             }}
           >
@@ -134,6 +195,7 @@ export function BakeryCounter() {
           </button>
         </section>
       )}
+      {stage === 'choose' && <Treats title="Waffle counter" items={waffles} />}
     </aside>
   )
 }
